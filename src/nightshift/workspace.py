@@ -185,7 +185,7 @@ def check_versions() -> str:
         raise SetupError("Use Python 3.12 for this release.")
     try:
         runtime = dict(dep.split("==") for dep in requires("night-shift") or [] if "==" in dep)
-        for package in ("typer", "pydantic"):
+        for package in ("typer", "pydantic", "langgraph"):
             if version(package) != runtime.get(package):
                 raise SetupError("Runtime mismatch. Reinstall the locked dependencies.")
         return f"Python {sys.version.split()[0]}, nightshift {version('night-shift')}"

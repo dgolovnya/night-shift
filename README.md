@@ -29,7 +29,22 @@ For the interactive equivalent run `uv run --offline --locked nightshift init`, 
 
 Open `team.toml` for the role definitions and `policy.toml` for the offline restrictions. Each agent has rules and a result schema, and each skill has a procedure. Run `uv run --offline --locked python -m unittest discover -s sample-team/tests` to compare the generated files with the contracts.
 
-`validate` checks the team and its adjacent policy. `doctor --offline` additionally checks installed versions, role and skill files, then writes and reads a temporary probe in the ignored `.nightshift/` folder. These commands do not execute any team code. The empty fixture lists are placeholders. Workflow execution, Compose, reports, tracker access and live models are future work.
+`validate` checks the team and its adjacent policy. `doctor --offline` additionally checks installed versions, role and skill files, then writes and reads a temporary probe in the ignored `.nightshift/` folder. These commands do not execute any team code.
+
+### Run the offline morning demo
+
+Use the team generated above. A single worker routes recorded replies through a local LangGraph workflow and runs the two bundled regression examples. The sample uses a virtual clock, simulated USD costs and synthetic approvals. It requires no API key or service.
+
+```sh
+uv run --offline --locked nightshift demo --config sample-team/team.toml
+uv run --offline --locked nightshift report --config sample-team/team.toml --format json
+```
+
+Look for candidates A and C awaiting your decision, with task 12 blocked after one registry lookup. Compare the [expected Markdown](tests/golden/sample-v1.md) and [JSON](tests/golden/sample-v1.json). Both commands default to Markdown and accept `--format json`. Add `--missing-cost` to **both** commands to see the known USD 0.50 subtotal when one cost is unavailable. The scheduler still reserves the five simulated cents for task 12.
+
+The first demo saves a typed event log under `sample-team/.nightshift/` as `sample-v1.json` or `sample-v1-missing-cost.json`. A repeat invocation or a new process reads the existing completed log without running the tasks again. Each variant accepts only the expected byte fingerprint of its fixed UTF-8 sample. Edited logs are refused and preserved. Generate another team in a fresh directory to start over.
+
+The demo uses packaged examples. The empty fixture files are placeholders. Durable recovery of a worker interrupted mid-task, owner rework, tracker access and live models remain future work.
 
 ### Contributor checks
 
@@ -55,23 +70,19 @@ Use three independent fixtures in a tiny sample project. Pin the task input, sou
 
 | Issue | Input | Expected evidence |
 |---|---|---|
-| #11 | Sorting a small list loses the original order of ties | Candidate A, review A, restart, QA A, awaiting human validation |
+| #11 | Sorting a small list loses the original order of ties | Candidate A, review A, QA A, awaiting human validation |
 | #12 | Import requested against an unavailable test profile | Check the approved profile registry once. If unresolved, record the blocker, skip the import and free the slot for #13 |
 | #13 | Empty input produces an incorrect summary | Candidate C with a regression case, review C and QA C, awaiting human validation |
 
-The owner's **Request changes** on #11 authorizes one correction of A in the next permitted work window. The team picks it up automatically within the original scope and remaining budget. Ask the owner before expanding either. Keep the issue open, preserve A and require fresh review and QA for B before manual acceptance. A duplicate event creates no extra attempt. A separate test revokes the batch mid-run and verifies that #13 never starts.
-
 The [sample morning report](docs/demo-contract.md#morning-report-at-0700) shows the cost of each issue, active time per agent, returns for changes and the overnight total. The [recovery example](docs/demo-contract.md#try-a-safe-remedy-before-skipping-an-item) shows when the team can proceed on its own and when it must stop.
 
-**Planned commands** · These examples describe the future replay and report.
+Use the [demo and report commands](#run-the-offline-morning-demo) to reproduce the batch. A separate test revokes the batch mid-run and verifies that #13 never starts.
 
-```text
-nightshift demo --config ./sample-team/team.toml --scenario restart-after-review
-nightshift report --run demo-restart --format markdown
-```
+### Planned restart and rework scenarios
 
-- `demo` runs the real graph with deterministic role replies, simulated checks, temporary fixture workspaces and local checkpoints. After dependencies are installed it needs no keys, network or model subscription. The restart scenario deliberately stops the worker and starts a fresh process against the saved state.
-- `report` renders the same redacted event data as Markdown or JSON. Results distinguish simulated runs, live sandbox runs, policy refusals and unavailable measurements.
+The next checkpoint will interrupt the worker after review of A and resume in a fresh process. Only QA should run after the restart. The current CLI reads a completed event log and has no mid-task checkpoint.
+
+The owner's **Request changes** on #11 will authorize one correction of A in the next permitted work window. The team will pick it up automatically within the original scope and remaining budget. Ask the owner before expanding either. Keep the issue open, preserve A and require fresh review and QA for B before manual acceptance. A duplicate event must create no extra attempt.
 
 ## Architecture
 
@@ -121,7 +132,7 @@ The installer should generate one folder per selected agent. Each folder contain
 
 A new specialist should be addable without rewriting the core. Register an event, a typed result and a reviewed capability subset. Add a passing fixture and at least one denial test. A non-code role such as a documentation writer can produce a draft from accepted evidence without access to the repository or publishing account.
 
-### Target layout for the future replay demo
+### Target layout for durable replay
 
 ```text
 sample-team/

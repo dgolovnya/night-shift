@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 
@@ -105,3 +105,37 @@ def doctor(
         typer.echo("OK workspace   role and skill files present")
         workspace.check_storage(path.parent)
         typer.echo("OK storage     local write and read verified")
+
+
+OutputFormat = Annotated[Literal["markdown", "json"], typer.Option("--format")]
+MissingCost = Annotated[bool, typer.Option("--missing-cost", help="Omit task 12's simulated cost.")]
+
+
+def _show(config: str, output: OutputFormat, missing_cost: bool, *, create: bool) -> None:
+    from nightshift.demo import morning
+    from nightshift.reporting import markdown
+
+    with _diagnostics():
+        try:
+            report_data = morning(Path(config), missing_cost=missing_cost, create=create)
+        except (ValueError, RuntimeError):
+            raise workspace.SetupError("Unable to verify the offline demo.") from None
+        typer.echo(
+            report_data.model_dump_json(indent=2) if output == "json" else markdown(report_data)
+        )
+
+
+@app.command()
+def demo(
+    config: ConfigPath, output: OutputFormat = "markdown", missing_cost: MissingCost = False
+) -> None:
+    """Run the offline sample once and display a simulated morning report."""
+    _show(config, output, missing_cost, create=True)
+
+
+@app.command()
+def report(
+    config: ConfigPath, output: OutputFormat = "markdown", missing_cost: MissingCost = False
+) -> None:
+    """Read the recorded sample without running agents again."""
+    _show(config, output, missing_cost, create=False)

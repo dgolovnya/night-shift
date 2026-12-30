@@ -43,6 +43,14 @@ class WorkPlan(_RoleResult):
     reason: Text
 
 
+class GitRevision(Contract):
+    """Offline reference to the complete, immutable revision under review."""
+
+    repository: Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-][a-zA-Z0-9._-]*$")]
+    base_ref: Identifier
+    commit_sha: Annotated[str, Field(pattern=r"^[0-9a-f]{40}$")]
+
+
 class Candidate(_RoleResult):
     agent_id: Literal["developer"]
     kind: Literal["Candidate"]
@@ -50,12 +58,14 @@ class Candidate(_RoleResult):
     base_ref: Identifier
     patch_ref: Identifier
     checks: Array[Text]
+    git: GitRevision | None = None
 
 
 class _Verdict(_RoleResult):
     candidate_id: Identifier
     verdict: Literal["pass", "fail"]
     evidence: Array[Text]
+    git: GitRevision | None = None
 
 
 class ReviewVerdict(_Verdict):
@@ -92,6 +102,8 @@ class Handoff(Contract):
             if not self.candidate or self.result.candidate_id != self.candidate.candidate_id:
                 raise ValueError("verdict requires the same frozen candidate")
             candidate = self.candidate
+            if self.result.git != candidate.git:
+                raise ValueError("verdict requires the same Git revision")
         else:
             if self.candidate is not None:
                 raise ValueError("only a verdict takes a candidate as input")
@@ -100,6 +112,8 @@ class Handoff(Contract):
             candidate = self.result
         if (candidate.task_id, candidate.base_ref) != (self.task.task_id, self.task.base_ref):
             raise ValueError("candidate does not match task and base revision")
+        if candidate.git is not None and candidate.git.base_ref != candidate.base_ref:
+            raise ValueError("Git revision requires the same base")
         return self
 
 
