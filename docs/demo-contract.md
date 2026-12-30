@@ -8,7 +8,7 @@ The project manager owns the walkthrough. The platform developer owns the Python
 
 Use CPython 3.12 in a clean virtual environment and an empty disposable workspace. After installation, disconnect the network. Inspect the proposed paths and permissions, generate a sample team, validate its four roles and run offline diagnostics. Compare an interactive setup with a scripted one. Try the same destination again and check that every original file is unchanged.
 
-This checkpoint covers setup only. The [offline demo](../README.md#run-the-offline-morning-demo) implements the initial batch and morning report using sample identifiers independent of any tracker. Mid-task restart, automatic rework and connected delivery below remain future acceptance scenarios.
+This checkpoint covers setup only. The [offline demo](../README.md#run-the-offline-morning-demo) implements the initial batch and morning report using sample identifiers independent of any tracker. The [recovery scenarios](../README.md#restart-and-rework-scenarios) exercise mid-task restart and automatic rework with synthetic decisions. Connected delivery remains future work.
 
 ## Replay specification
 

@@ -30,6 +30,10 @@ def regression_passes(patch_ref: str, check: str) -> bool:
     match patch_ref, check:
         case "patch-A", "stable-ties":
             return priority_order(SORT_INPUT) == ["b", "a", "z"]
+        case "patch-B", "all-tied":
+            return priority_order(SORT_INPUT) == ["b", "a", "z"] and priority_order(
+                (("z", 1), ("a", 1))
+            ) == ["z", "a"]
         case "patch-C", "empty-summary":
             return summary(SUMMARY_INPUT) == {"count": 0, "total": 0, "mean": None}
         case _:

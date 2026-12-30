@@ -122,6 +122,8 @@ def summarize(
         check = _CHECKS[result.task_id]
         if result.status == "imported":
             check = "Confirm the simulated import of row 7 occurred once."
+        if outcome and outcome.candidate and outcome.candidate.candidate_id == "B":
+            check = "Confirm stable priority order and the all-tied order z, a."
         items.append(
             Item(
                 schema_version=1,
@@ -189,7 +191,9 @@ def markdown(report: Report) -> str:
                 f"## Task {item.task_id} | {title}{candidate}",
                 "",
                 item.reason,
-                f"- Recovery was {item.recovery.replace('_', ' ')}.",
+                "- Recovered from the saved checkpoint."
+                if item.recovery == "recovered" and item.task_id == "11"
+                else f"- Recovery was {item.recovery.replace('_', ' ')}.",
                 f"- {item.next_action}",
             ]
         )

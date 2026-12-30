@@ -44,7 +44,7 @@ Look for candidates A and C awaiting your decision, with task 12 blocked after o
 
 The first demo saves a typed event log under `sample-team/.nightshift/` as `sample-v1.json` or `sample-v1-missing-cost.json`. A repeat invocation or a new process reads the existing completed log without running the tasks again. Each variant accepts only the expected byte fingerprint of its fixed UTF-8 sample. Edited logs are refused and preserved. Generate another team in a fresh directory to start over.
 
-The demo uses packaged examples. The empty fixture files are placeholders. Durable recovery of a worker interrupted mid-task, owner rework, tracker access and live models remain future work.
+The demo uses packaged examples. The empty fixture files are placeholders. Try the [restart and rework scenarios](#restart-and-rework-scenarios) to interrupt actual local processes. Tracker access, live models and server operations remain future work.
 
 ### Contributor checks
 
@@ -78,11 +78,27 @@ The [sample morning report](docs/demo-contract.md#morning-report-at-0700) shows 
 
 Use the [demo and report commands](#run-the-offline-morning-demo) to reproduce the batch. A separate test revokes the batch mid-run and verifies that #13 never starts.
 
-### Planned restart and rework scenarios
+### Restart and rework scenarios
 
-The next checkpoint will interrupt the worker after review of A and resume in a fresh process. Only QA should run after the restart. The current CLI reads a completed event log and has no mid-task checkpoint.
+After [team setup](#set-up-an-offline-team), run the installed CLI in the same directory. From a checkout, prefix each command with `uv run --offline --locked`.
 
-The owner's **Request changes** on #11 will authorize one correction of A in the next permitted work window. The team will pick it up automatically within the original scope and remaining budget. Ask the owner before expanding either. Keep the issue open, preserve A and require fresh review and QA for B before manual acceptance. A duplicate event must create no extra attempt.
+```sh
+nightshift demo --config sample-team/team.toml --scenario restart-after-review
+nightshift demo --config sample-team/team.toml --scenario rework --format json > rework.json
+```
+
+The first worker exits abruptly after saving the review in SQLite. A new process reclaims the original attempt, checks its evidence and runs QA. The CLI reports process IDs, a trace for the interrupted attempt, registry lookups, receipts at a local fake destination and the simulated morning report. The temporary databases live inside the workspace's ignored `.nightshift/` directory during each invocation. Save the output to retain the trace. The separate `report` command reads only the basic sample.
+
+| `--scenario` | What to check |
+|---|---|
+| `restart-after-review` | One candidate, review and QA for task 11. One unsuccessful profile lookup for task 12. Task 13 proceeds. |
+| `revoked` | The fixture owner revokes the batch during task 12. Task 13 never starts. |
+| `expired-window` | The original deadline expires after review. No QA, later work or completed report. |
+| `rework` | A third process receives a duplicate change request. It starts exactly one correction in the next window. B has fresh review and QA for the all-tied regression and awaits the owner. |
+| `scope-expansion` | Export requires owner approval. No correction starts. |
+| `budget-expansion` | The fixture allows 29 cents for a 30-cent correction. No correction starts. |
+
+These are synthetic actions with a virtual clock. In `rework`, the first report captures the original batch before the owner returned A. The next report counts that request once at 07:00 and includes the correction from the next permitted 22:00 start. No issue is closed.
 
 ## Architecture
 

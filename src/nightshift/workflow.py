@@ -1,5 +1,6 @@
 """One simulated issue routed through an in-memory LangGraph with no write tools."""
 
+from collections.abc import Callable
 from contextvars import Context
 from dataclasses import dataclass
 from typing import Literal, Protocol, TypedDict
@@ -22,7 +23,7 @@ from nightshift.contracts import (
     Team,
     WorkPlan,
 )
-from nightshift.replay import Recording, replay, require_authorization
+from nightshift.replay import Recording, correction, replay, require_authorization
 
 type Role = Literal["coordinator", "developer", "reviewer", "qa"]
 _ROLES: tuple[Role, ...] = ("coordinator", "developer", "reviewer", "qa")
@@ -82,18 +83,36 @@ def run_issue(
     security_blocker: bool = False,
 ) -> Outcome:
     """Run the four fixed steps. Authorization, revision and blocker are controller inputs."""
+    initial = _State(plan=None, candidate=None, events=(), reason=None)
+    return _run_graph(
+        team, recording, initial, revision=revision, security_blocker=security_blocker
+    )
+
+
+def _run_graph(
+    team: Team,
+    recording: Recording,
+    initial: _State,
+    *,
+    revision: GitRevision | None = None,
+    security_blocker: bool = False,
+    checkpoint: Callable[[_State], None] | None = None,
+    rework: bool = False,
+    before_step: Callable[[_State], None] | None = None,
+) -> Outcome:
+    """Only the trusted checkpoint adapter supplies a non-empty initial state."""
     task = recording.task
     require_authorization(task, recording.approval, mode=team.mode)
     if task.task_id == "12" or recording.lookup is not None:
         raise ValueError("profile checks belong to the scheduler")
     if revision is not None:
         revision = GitRevision.model_validate(revision.model_dump())
-    trusted = next(r for r in replay(mode=team.mode) if r.task == task)
+    trusted = correction() if rework else next(r for r in replay(mode=team.mode) if r.task == task)
 
     def node(role: Role) -> _Node:
         index = _ROLES.index(role)
 
-        def step(state: _State) -> _State:
+        def evaluate(state: _State) -> _State:
             candidate = state["candidate"]
             events = state["events"]
             evidence: tuple[str, ...] = ()
@@ -146,19 +165,25 @@ def run_issue(
             )
             return {**state, "events": (*events, event)}
 
+        def step(state: _State) -> _State:
+            if before_step is not None:
+                before_step(state)
+            updated = evaluate(state)
+            if checkpoint is not None:
+                checkpoint(updated)
+            return updated
+
         return step
 
     def execute() -> Outcome:
         # Never inherit an outer LangChain callback or an environment-enabled tracer.
         with tracing_context(enabled=False, parent=False):
             graph = StateGraph(_State)
-            graph.add_edge(START, "coordinator")
+            graph.add_conditional_edges(START, _route)
             for role in _ROLES:
                 graph.add_node(role, node(role))
                 graph.add_conditional_edges(role, _route)
-            state = graph.compile().invoke(
-                _State(plan=None, candidate=None, events=(), reason=None)
-            )
+            state = graph.compile().invoke(initial)
         return Outcome(
             schema_version=1,
             task_id=task.task_id,
