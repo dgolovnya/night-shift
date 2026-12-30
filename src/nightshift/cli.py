@@ -109,6 +109,14 @@ def doctor(
 
 OutputFormat = Annotated[Literal["markdown", "json"], typer.Option("--format")]
 MissingCost = Annotated[bool, typer.Option("--missing-cost", help="Omit task 12's simulated cost.")]
+Scenario = Literal[
+    "restart-after-review",
+    "revoked",
+    "expired-window",
+    "rework",
+    "scope-expansion",
+    "budget-expansion",
+]
 
 
 def _show(config: str, output: OutputFormat, missing_cost: bool, *, create: bool) -> None:
@@ -127,9 +135,26 @@ def _show(config: str, output: OutputFormat, missing_cost: bool, *, create: bool
 
 @app.command()
 def demo(
-    config: ConfigPath, output: OutputFormat = "markdown", missing_cost: MissingCost = False
+    config: ConfigPath,
+    output: OutputFormat = "markdown",
+    missing_cost: MissingCost = False,
+    scenario: Annotated[Scenario | None, typer.Option("--scenario")] = None,
 ) -> None:
     """Run the offline sample once and display a simulated morning report."""
+    if scenario is not None:
+        from nightshift.recovery import describe, recover
+
+        with _diagnostics():
+            if missing_cost:
+                raise workspace.SetupError("Use --missing-cost only with the basic sample.")
+            try:
+                trace = recover(Path(config), scenario)
+            except (ValueError, RuntimeError):
+                raise workspace.SetupError(
+                    "Unable to verify the offline recovery scenario."
+                ) from None
+            typer.echo(trace.model_dump_json(indent=2) if output == "json" else describe(trace))
+        return
     _show(config, output, missing_cost, create=True)
 
 

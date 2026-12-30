@@ -133,6 +133,16 @@ def _change(task_id: str, candidate_id: str, check: str, effort: Effort) -> Reco
     )
 
 
+def correction() -> Recording:
+    """Pinned correction of A, admitted only via an owner request on issue 11."""
+    return _change(
+        "11",
+        "B",
+        "all-tied",
+        Effort(schema_version=1, coordinator=2, developer=10, reviewer=4, qa=4, usd_cents=30),
+    )
+
+
 def replay(
     *,
     mode: str,

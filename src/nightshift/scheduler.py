@@ -1,5 +1,6 @@
 """Bounded in-memory scheduler for one simulated batch and one worker."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from threading import Lock
@@ -107,9 +108,18 @@ class Scheduler:
     Unknown usage stays unknown in the attempt log. No money changes hands.
     """
 
-    def __init__(self, team: Team, control: Control | None = None) -> None:
+    def __init__(
+        self,
+        team: Team,
+        control: Control | None = None,
+        *,
+        runner: Callable[[Team, Recording], Outcome] | None = None,
+        on_lookup: Callable[[], None] | None = None,
+    ) -> None:
         self.team = team
         self.control = control or Control()
+        self._runner = runner
+        self._on_lookup = on_lookup
         self._lock = Lock()
         self._batch: Batch | None = None
         self._jobs: tuple[Job, ...] | None = None
@@ -276,6 +286,8 @@ class Scheduler:
                     if rec.lookup is None or rec.lookup not in (baseline, recovered) or rec.replies:
                         return result("blocked", "Invalid registry snapshot.", "Restore fixtures.")
                     found = _lookup_profile(rec.lookup)
+                    if self._on_lookup is not None:
+                        self._on_lookup()
                     try:
                         require_authorization(rec.task, rec.approval, mode=self.team.mode)
                     except ValueError:
@@ -305,7 +317,7 @@ class Scheduler:
                         imported_ids=_simulate_import(rec.lookup),
                     )
 
-                outcome = run_issue(self.team, rec)
+                outcome = (self._runner or run_issue)(self.team, rec)
                 if outcome.status == "blocked":
                     return result(
                         "blocked",
