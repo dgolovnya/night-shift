@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "run_id": "sample-v1",
+  "source": "simulated",
+  "currency": "USD",
+  "start": "2026-01-01T22:00:00Z",
+  "end": "2026-01-02T07:00:00Z",
+  "items": [
+    {
+      "schema_version": 1,
+      "task_id": "11",
+      "status": "awaiting_owner",
+      "candidate_id": "A",
+      "reason": "Independent review and QA passed.",
+      "recovery": "not_needed",
+      "next_action": "Review the candidate and accept or request changes.",
+      "acceptance": "Confirm the order b, a, z and stable ties.",
+      "attempts": [
+        "11-attempt-1"
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "agent_id": "coordinator",
+          "result": "passed",
+          "evidence": [],
+          "candidate_id": null,
+          "git": null
+        },
+        {
+          "schema_version": 1,
+          "agent_id": "developer",
+          "result": "passed",
+          "evidence": [],
+          "candidate_id": "A",
+          "git": null
+        },
+        {
+          "schema_version": 1,
+          "agent_id": "reviewer",
+          "result": "passed",
+          "evidence": [
+            "review-A"
+          ],
+          "candidate_id": "A",
+          "git": null
+        },
+        {
+          "schema_version": 1,
+          "agent_id": "qa",
+          "result": "passed",
+          "evidence": [
+            "stable-ties"
+          ],
+          "candidate_id": "A",
+          "git": null
+        }
+      ],
+      "metrics": {
+        "schema_version": 1,
+        "active_minutes": {
+          "coordinator": 2,
+          "developer": 10,
+          "reviewer": 4,
+          "qa": 4
+        },
+        "duration_minutes": 20,
+        "returns": 0,
+        "technical_retries": 0,
+        "tokens": null,
+        "cost_usd": "0.30",
+        "known_subtotal_usd": "0.30"
+      }
+    },
+    {
+      "schema_version": 1,
+      "task_id": "12",
+      "status": "blocked",
+      "candidate_id": null,
+      "reason": "Profile missing after one registry lookup.",
+      "recovery": "unresolved",
+      "next_action": "Supply or authorize the requested profile.",
+      "acceptance": "Confirm no row was imported and no patch was created.",
+      "attempts": [
+        "12-attempt-1"
+      ],
+      "evidence": [],
+      "metrics": {
+        "schema_version": 1,
+        "active_minutes": {
+          "coordinator": 1,
+          "developer": 0,
+          "reviewer": 0,
+          "qa": 0
+        },
+        "duration_minutes": 1,
+        "returns": 0,
+        "technical_retries": 0,
+        "tokens": null,
+        "cost_usd": "0.05",
+        "known_subtotal_usd": "0.05"
+      }
+    },
+    {
+      "schema_version": 1,
+      "task_id": "13",
+      "status": "awaiting_owner",
+      "candidate_id": "C",
+      "reason": "Independent review and QA passed.",
+      "recovery": "not_needed",
+      "next_action": "Review the candidate and accept or request changes.",
+      "acceptance": "Confirm count and total are zero and mean is null.",
+      "attempts": [
+        "13-attempt-1"
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "agent_id": "coordinator",
+          "result": "passed",
+          "evidence": [],
+          "candidate_id": null,
+          "git": null
+        },
+        {
+          "schema_version": 1,
+          "agent_id": "developer",
+          "result": "passed",
+          "evidence": [],
+          "candidate_id": "C",
+          "git": null
+        },
+        {
+          "schema_version": 1,
+          "agent_id": "reviewer",
+          "result": "passed",
+          "evidence": [
+            "review-C"
+          ],
+          "candidate_id": "C",
+          "git": null
+        },
+        {
+          "schema_version": 1,
+          "agent_id": "qa",
+          "result": "passed",
+          "evidence": [
+            "empty-summary"
+          ],
+          "candidate_id": "C",
+          "git": null
+        }
+      ],
+      "metrics": {
+        "schema_version": 1,
+        "active_minutes": {
+          "coordinator": 1,
+          "developer": 6,
+          "reviewer": 3,
+          "qa": 2
+        },
+        "duration_minutes": 12,
+        "returns": 0,
+        "technical_retries": 0,
+        "tokens": null,
+        "cost_usd": "0.20",
+        "known_subtotal_usd": "0.20"
+      }
+    }
+  ],
+  "shared": [],
+  "total": {
+    "schema_version": 1,
+    "active_minutes": {
+      "coordinator": 4,
+      "developer": 16,
+      "reviewer": 7,
+      "qa": 6
+    },
+    "duration_minutes": 33,
+    "returns": 0,
+    "technical_retries": 0,
+    "tokens": null,
+    "cost_usd": "0.55",
+    "known_subtotal_usd": "0.55"
+  }
+}

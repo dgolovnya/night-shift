@@ -8,7 +8,7 @@ The project manager owns the walkthrough. The platform developer owns the Python
 
 Use CPython 3.12 in a clean virtual environment and an empty disposable workspace. After installation, disconnect the network. Inspect the proposed paths and permissions, generate a sample team, validate its four roles and run offline diagnostics. Compare an interactive setup with a scripted one. Try the same destination again and check that every original file is unchanged.
 
-This checkpoint covers setup only. The scenarios below specify **future tests**. Their identifiers belong to the sample data, independent of any tracker. None is evidence of a completed run.
+This checkpoint covers setup only. The [offline demo](../README.md#run-the-offline-morning-demo) implements the initial batch and morning report using sample identifiers independent of any tracker. Mid-task restart, automatic rework and connected delivery below remain future acceptance scenarios.
 
 ## Replay specification
 
@@ -54,7 +54,7 @@ Count one return per distinct request to revise a candidate from review, QA or t
 
 ## Autonomy and Git delivery
 
-These are planned presets. The current CLI only scaffolds an offline team. Offline replay, read-only intake and the first isolated model trial keep Git delivery disabled, regardless of preset.
+These are planned presets. The current CLI creates a team and replays a simulated batch offline. Offline replay, read-only intake and the first isolated model trial keep Git delivery disabled, regardless of preset.
 
 | Preset | Who starts the next step? | Delivery after independent review and QA |
 |---|---|---|
