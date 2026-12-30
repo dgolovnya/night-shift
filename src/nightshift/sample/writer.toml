@@ -1,0 +1,9 @@
+[[agents]]
+schema_version = 1
+id = "writer"
+on = "fixture.accepted"
+skills = [{ schema_version = 1, id = "draft-summary" }]
+capabilities = ["draft.write"]
+instructions = "Write a draft from supplied synthetic evidence only."
+stop_if = "The request requires candidate edits or publishing."
+output = "Draft"

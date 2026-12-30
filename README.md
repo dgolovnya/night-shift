@@ -2,7 +2,46 @@
 
 **A self-hosted workflow for getting reviewed software changes ready while the team is offline.**
 
-Design proposal for a Python and LangGraph project. The [example team](team.example.toml) describes the intended configuration. The CLI, adapters, test results and demo below are specifications for a future implementation.
+Start with the [demo contract](docs/demo-contract.md) for the sample inputs, expected evidence and decisions reserved for the maintainer. The workflow below describes the target design. No live run or measured savings are claimed.
+
+## Run the CLI from a checkout
+
+Use [uv](https://docs.astral.sh/uv/) 0.12.0 from the repository root. The first sync provisions CPython 3.12.13 and the locked dependencies. No service accounts or API keys are needed.
+
+```sh
+uv sync --locked
+uv run --locked nightshift --help
+uv run --locked nightshift --version
+```
+
+### Set up an offline team
+
+After sync, the following commands work without a network connection. The preview lists every destination and each role's capabilities.
+
+```sh
+uv run --offline --locked nightshift init --template sample --output ./sample-team --dry-run
+uv run --offline --locked nightshift init --template sample --output ./sample-team
+uv run --offline --locked nightshift validate --config ./sample-team/team.toml
+uv run --offline --locked nightshift doctor --offline --config ./sample-team/team.toml
+```
+
+For the interactive equivalent run `uv run --offline --locked nightshift init`, accept the default folder, decline the optional writer and confirm the preview. To include a fifth role, select the writer in the wizard or append `--writer` to the scripted init commands. Choose a fresh directory name for each run. Setup accepts one portable folder name under the current directory and refuses existing paths, nested paths and links. Work in a local directory you control.
+
+Open `team.toml` for the role definitions and `policy.toml` for the offline restrictions. Each agent has rules and a result schema, and each skill has a procedure. Run `uv run --offline --locked python -m unittest discover -s sample-team/tests` to compare the generated files with the contracts.
+
+`validate` checks the team and its adjacent policy. `doctor --offline` additionally checks installed versions, role and skill files, then writes and reads a temporary probe in the ignored `.nightshift/` folder. These commands do not execute any team code. The empty fixture lists are placeholders. Workflow execution, Compose, reports, tracker access and live models are future work.
+
+### Contributor checks
+
+```sh
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy
+uv run --locked pytest
+uv build --wheel
+```
+
+The [checks workflow](.github/workflows/checks.yml) installs the wheel from `dist/` in a second environment and runs it outside the checkout. To verify the test runner itself, place `def test_control(): assert False` in a disposable `test_control.py` outside the repository. Run `uv run --locked pytest path/to/test_control.py` from the checkout. Expect one failing assertion and exit code 1.
 
 ## What should be on my desk in the morning?
 
@@ -17,24 +56,20 @@ Use three independent fixtures in a tiny sample project. Pin the task input, sou
 | Issue | Input | Expected evidence |
 |---|---|---|
 | #11 | Sorting a small list loses the original order of ties | Candidate A, review A, restart, QA A, awaiting human validation |
-| #12 | Import requested against an unavailable test profile | One blocker, no patch, no retry. The worker slot is available |
+| #12 | Import requested against an unavailable test profile | Check the approved profile registry once. If unresolved, record the blocker, skip the import and free the slot for #13 |
 | #13 | Empty input produces an incorrect summary | Candidate C with a regression case, review C and QA C, awaiting human validation |
 
-The maintainer requests a change on #11. The issue stays open. Candidate A remains in history. A newly authorized attempt must obtain fresh review and QA for candidate B. A duplicate delivery of the original event changes nothing. A separate test revokes the batch mid-run and verifies that #13 never starts.
+The owner's **Request changes** on #11 authorizes one correction of A in the next permitted work window. The team picks it up automatically within the original scope and remaining budget. Ask the owner before expanding either. Keep the issue open, preserve A and require fresh review and QA for B before manual acceptance. A duplicate event creates no extra attempt. A separate test revokes the batch mid-run and verifies that #13 never starts.
 
-**Proposed CLI contract** · The name is provisional. No package installation is implied.
+The [sample morning report](docs/demo-contract.md#morning-report-at-0700) shows the cost of each issue, active time per agent, returns for changes and the overnight total. The [recovery example](docs/demo-contract.md#try-a-safe-remedy-before-skipping-an-item) shows when the team can proceed on its own and when it must stop.
+
+**Planned commands** · These examples describe the future replay and report.
 
 ```text
-nightshift init --template sample --output ./sample-team
-nightshift validate --config ./sample-team/team.toml
-nightshift doctor --offline --config ./sample-team/team.toml
 nightshift demo --config ./sample-team/team.toml --scenario restart-after-review
 nightshift report --run demo-restart --format markdown
 ```
 
-- `init` scaffolds a new directory with team definitions, per-agent instructions, skill descriptions, input/output schemas, fixture data, a policy file, tests and a local Compose example. It refuses to overwrite user files. It prints a plan before creating anything. There is no auto-start, cloud provisioning, credential generation or public listener.
-- `validate` rejects unknown fields, duplicate role IDs, missing skills, incompatible result schemas, unknown capabilities, self-approval and any path to automatic closure. A missing required role fails configuration. A disabled optional role cannot receive work.
-- `doctor` checks versions, workspace isolation, state storage and the policy configuration. It reports booleans and reason codes. It never prints credential values.
 - `demo` runs the real graph with deterministic role replies, simulated checks, temporary fixture workspaces and local checkpoints. After dependencies are installed it needs no keys, network or model subscription. The restart scenario deliberately stops the worker and starts a fresh process against the saved state.
 - `report` renders the same redacted event data as Markdown or JSON. Results distinguish simulated runs, live sandbox runs, policy refusals and unavailable measurements.
 
@@ -68,13 +103,25 @@ flowchart LR
 
 ### One role per agent
 
+The [sample team](src/nightshift/sample/team.toml) ships in the wheel. Inspect the [version 1 contracts](src/nightshift/contracts.py) with `uv run --locked python` and the following example.
+
+```python
+from nightshift.contracts import Team, sample_config
+
+team = Team.from_toml(sample_config(writer=True))
+for agent in team.agents:
+    print(agent.id, agent.on, agent.capabilities, agent.output)
+```
+
+The optional [writer](src/nightshift/sample/writer.toml) can produce a draft from supplied fixtures. Each registered handler has an exact set of versioned skills, permissions and a typed output. An unknown field, additional permission or role mismatch fails validation. Instructions are inert text. `Team.assign` checks availability and `Team.check_handoff` checks the assigned role against the result. A review or QA verdict must reference the supplied candidate, task and base revision. Only a fixture owner can declare approval. These schema checks perform no execution, authentication or persistence.
+
 The sample has a coordinator, developer, reviewer and QA specialist. Removing a role removes its authority. A missing reviewer cannot be replaced by the developer. The owner is a human identity. The scheduler, policy checks, credential store and report renderer are conventional services.
 
 The installer should generate one folder per selected agent. Each folder contains instructions, a versioned skill list, a response schema and test cases. The registry maps `on` to a trusted internal event, `skills` to reviewed procedures and `capabilities` to operations the broker may grant. Only registered handlers can execute. A TOML entry cannot import arbitrary Python, pass shell commands or grant itself access.
 
 A new specialist should be addable without rewriting the core. Register an event, a typed result and a reviewed capability subset. Add a passing fixture and at least one denial test. A non-code role such as a documentation writer can produce a draft from accepted evidence without access to the repository or publishing account.
 
-### What the setup command should generate
+### Target layout for the future replay demo
 
 ```text
 sample-team/
@@ -96,6 +143,8 @@ sample-team/
   compose.yaml                # localhost demo with networking disabled for workers
   .gitignore                  # exclude local state, credentials and run artifacts
 ```
+
+The planned setup wizard will offer three [autonomy presets](docs/demo-contract.md#autonomy-and-git-delivery). Supervised keeps a local patch by default. Autonomous delivers each reviewed and tested revision to the task's own branch without repeated Git prompts. Autonomous + PR also maintains one draft pull request. The owner controls the repository and allowed branches, retains final acceptance and decides when to merge. Today's offline setup makes no Git writes.
 
 In the setup wizard, select an issue source, agent profiles, skill versions and a runner. Preview the resulting permissions per role before saving. Keep credential references in a separate operator-managed store. Generate a repeatable, non-interactive configuration for the same choices. Reject non-demo credentials in demo mode.
 
