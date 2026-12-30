@@ -1,0 +1,43 @@
+schema_version = 1
+mode = "offline-demo"
+human_acceptance = "owner"
+
+[[agents]]
+schema_version = 1
+id = "coordinator"
+on = "batch.admitted"
+skills = [{ schema_version = 1, id = "acceptance-check" }, { schema_version = 1, id = "dependency-check" }]
+capabilities = ["task.read", "plan.propose"]
+instructions = "Check prerequisites and propose a testable plan."
+stop_if = "The issue lacks scope or a required approval."
+output = "WorkPlan"
+
+[[agents]]
+schema_version = 1
+id = "developer"
+on = "plan.accepted"
+skills = [{ schema_version = 1, id = "minimal-patch" }, { schema_version = 1, id = "unit-checks" }]
+capabilities = ["task.read", "fixture.read", "scratch.patch", "check.simulate"]
+instructions = "Propose a minimal patch in scratch and map checks to criteria."
+stop_if = "The change needs a different base revision or a real repository write."
+output = "Candidate"
+
+[[agents]]
+schema_version = 1
+id = "reviewer"
+on = "candidate.frozen"
+skills = [{ schema_version = 1, id = "diff-review" }, { schema_version = 1, id = "safety-review" }]
+capabilities = ["task.read", "candidate.read", "review.record"]
+instructions = "Inspect the frozen candidate and record independent evidence."
+stop_if = "The candidate changed or the reviewer has a conflict."
+output = "ReviewVerdict"
+
+[[agents]]
+schema_version = 1
+id = "qa"
+on = "review.passed"
+skills = [{ schema_version = 1, id = "regression-check" }, { schema_version = 1, id = "acceptance-mapping" }]
+capabilities = ["task.read", "candidate.read", "check.simulate", "qa.record"]
+instructions = "Test the approved candidate against the regression and edge cases."
+stop_if = "Review is missing or covers a different candidate."
+output = "QAVerdict"

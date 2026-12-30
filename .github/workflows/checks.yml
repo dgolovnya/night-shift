@@ -1,0 +1,35 @@
+name: Checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.12.0"
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked mypy
+      - run: uv run --locked pytest
+      - name: Smoke test the wheel in a separate environment
+        run: |
+          uv build --wheel
+          uv venv "$RUNNER_TEMP/smoke"
+          uv export --locked --no-dev --no-emit-project > "$RUNNER_TEMP/runtime.txt"
+          python_bin="$RUNNER_TEMP/smoke/bin/python"
+          uv pip install --python "$python_bin" --require-hashes -r "$RUNNER_TEMP/runtime.txt"
+          uv pip install --python "$python_bin" --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          smoke/bin/nightshift --help
+          smoke/bin/nightshift --version
