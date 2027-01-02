@@ -195,6 +195,10 @@ Use a [LangGraph interrupt](https://docs.langchain.com/oss/python/langgraph/inte
 
 ## From issues to scheduled work
 
+[Preview a shift](docs/plan.md) with `uv run --offline --locked nightshift plan`. Compare Strict Schedule and Continuous Work on the same seven synthetic issues. Inspect proposed branches, checks, approval digests, queue order and reasons for holding work. The preview has no execution authority.
+
+[Try the versioned issue form](docs/issue-form.md) against recorded GitHub pages. Inspect stable candidate ordering, input revisions and refusal reasons without credentials. The [read-only GitHub adapter](docs/github-intake.md) can also poll an approved sandbox and recheck a single nomination with a short-lived installation grant. [Replay signed events locally](docs/webhook-replay.md) to verify reconciliation and deduplication without exposing a server.
+
 **One source of truth per project.** A tracker adapter reads tasks, normalizes revisions, lists eligible candidates and reconciles handoffs. The graph supplies a suggested change. A separate service checks current permissions and status before writing. A view or mirror never starts a second job.
 
 | Trigger | Proposed entry point | Allowed outcome |

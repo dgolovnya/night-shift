@@ -1,0 +1,42 @@
+[
+  [
+    {
+      "id": 1001,
+      "number": 1,
+      "repository_url": "https://api.github.com/repos/example/demo",
+      "state": "open",
+      "title": "Stable ordering",
+      "labels": [
+        {
+          "name": "ns-dev"
+        },
+        {
+          "name": "ready"
+        }
+      ],
+      "body": "### Night Shift v1\n\nschema_version = 1\npaths = [\"src/sorting.py\"]\ncriteria = [\"Keep the input order for equal priorities.\"]\ndependencies = []\ntest_profile = \"unit\"\npriority = 2\nscheduled = \"2026-12-31\"\ndue = \"2027-01-03\""
+    }
+  ],
+  [
+    {
+      "id": 1002,
+      "number": 2,
+      "repository_url": "https://api.github.com/repos/example/demo",
+      "state": "open",
+      "labels": [
+        {
+          "name": "ready"
+        },
+        {
+          "name": "ns-dev"
+        }
+      ],
+      "body": "### Night Shift v1\n\nschema_version = 1\npaths = [\"src/sorting.py\"]\ncriteria = [\"Keep the input order for equal priorities.\"]\ndependencies = []\ntest_profile = \"unit\"\npriority = 1\nscheduled = \"none\"\ndue = \"2027-01-03\""
+    },
+    {
+      "id": 1003,
+      "number": 3,
+      "pull_request": {}
+    }
+  ]
+]
