@@ -164,3 +164,41 @@ def report(
 ) -> None:
     """Read the recorded sample without running agents again."""
     _show(config, output, missing_cost, create=False)
+
+
+@app.command()
+def plan(
+    output: OutputFormat = "markdown",
+    github_stdin: Annotated[
+        bool,
+        typer.Option("--github-stdin", help="Read a trusted broker request from a protected pipe."),
+    ] = False,
+    example_pins: Annotated[
+        bool,
+        typer.Option(
+            "--example-pins", help="Use explicit simulated owner choices for the built-in sample."
+        ),
+    ] = False,
+    mode: Annotated[Literal["strict", "continuous"] | None, typer.Option("--mode")] = None,
+    preset: Annotated[
+        Literal["supervised", "autonomous", "autonomous-pr"] | None, typer.Option("--preset")
+    ] = None,
+) -> None:
+    """Preview issue scope and queue order. No worker starts or tracker writes."""
+    import sys
+
+    from nightshift.planning import describe, example, live_preview
+
+    with _diagnostics():
+        if github_stdin:
+            if example_pins or mode or preset or sys.stdin.isatty():
+                raise workspace.SetupError("Use a protected pipe and no example options.")
+            try:
+                result = live_preview(sys.stdin.buffer.read(65537))
+            except (ValueError, RuntimeError, OverflowError):
+                raise workspace.SetupError("Unable to verify the read-only plan.") from None
+        else:
+            result = example(
+                mode=mode or "strict", preset=preset or "supervised", example_pins=example_pins
+            )
+        typer.echo(result.model_dump_json(indent=2) if output == "json" else describe(result))
